@@ -1,0 +1,15 @@
+{
+  "name": "bastion-9-shooter",
+  "version": "1.0.0",
+  "description": "BASTION-9 — Shooter táctico arcade cenital con oleadas, armas desbloqueables, mejoras roguelite y audio procedural.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "check": "node --check server.js && node --check public/audio.js && node --check public/game.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT"
+}

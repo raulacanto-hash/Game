@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="BASTION-9: Shooter táctico arcade cenital con oleadas, armas intercambiables, jefes y mejoras roguelite.">
+  <title>BASTION-9 — Shooter Táctico</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23111316'/%3E%3Cpolygon points='32,8 56,32 32,56 8,32' fill='none' stroke='%23ff6326' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23f2efe9'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="game-shell" id="game-shell">
+    <canvas id="game-canvas" aria-label="Arena de combate de BASTION-9"></canvas>
+
+    <!-- HUD en combate -->
+    <header class="hud" id="hud" hidden>
+      <div class="hud-left">
+        <div class="vital-group">
+          <div class="vital-row">
+            <span class="vital-label">CASCO</span>
+            <span class="vital-value" id="hud-hp-text">100 / 100</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill bar-hp" id="hud-hp-bar"></div>
+          </div>
+        </div>
+        <div class="vital-group">
+          <div class="vital-row">
+            <span class="vital-label">ESCUDO</span>
+            <span class="vital-value" id="hud-shield-text">50 / 50</span>
+          </div>
+          <div class="bar-track bar-track-sm">
+            <div class="bar-fill bar-shield" id="hud-shield-bar"></div>
+          </div>
+        </div>
+        <div class="dash-status" id="hud-dash-status">
+          <span class="dash-dot" id="hud-dash-dot"></span>
+          <span class="dash-label" id="hud-dash-label">PROPULSOR LISTO</span>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="wave-badge">
+          <span class="wave-title" id="hud-wave-text">OLEADA 01</span>
+          <span class="wave-sub" id="hud-enemies-text">HOSTILES: 0</span>
+        </div>
+        <div class="boss-panel" id="hud-boss-panel" hidden>
+          <div class="boss-header">
+            <span class="boss-name" id="hud-boss-name">NÚCLEO TÁCTICO</span>
+            <span class="boss-hp-num" id="hud-boss-hp-text">100%</span>
+          </div>
+          <div class="bar-track bar-track-boss">
+            <div class="bar-fill bar-boss" id="hud-boss-bar"></div>
+          </div>
+        </div>
+        <div class="overdrive-banner" id="hud-overdrive" hidden>
+          SOBRECARGA ACTIVA
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="score-block">
+          <span class="score-label">PUNTUACIÓN</span>
+          <span class="score-value" id="hud-score">000000</span>
+        </div>
+        <div class="combo-pill" id="hud-combo" hidden>
+          <span id="hud-combo-text">x1.0</span>
+        </div>
+        <div class="hud-actions">
+          <button type="button" class="icon-btn" id="btn-mute" title="Silenciar audio (M)" aria-label="Silenciar audio">
+            <span id="mute-icon">SFX ON</span>
+          </button>
+          <button type="button" class="icon-btn" id="btn-pause" title="Pausar (P / Esc)" aria-label="Pausar juego">
+            PAUSA
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Selector de armas inferior -->
+    <nav class="weapon-dock" id="weapon-dock" aria-label="Arsenal táctico" hidden>
+      <button type="button" class="weapon-slot active" data-weapon="0" id="slot-weapon-0">
+        <span class="slot-key">1</span>
+        <span class="slot-name">PULSO</span>
+        <span class="slot-ammo" id="ammo-0">∞</span>
+      </button>
+      <button type="button" class="weapon-slot" data-weapon="1" id="slot-weapon-1">
+        <span class="slot-key">2</span>
+        <span class="slot-name">ESCOPETA</span>
+        <span class="slot-ammo" id="ammo-1">24</span>
+      </button>
+      <button type="button" class="weapon-slot" data-weapon="2" id="slot-weapon-2">
+        <span class="slot-key">3</span>
+        <span class="slot-name">RIEL</span>
+        <span class="slot-ammo" id="ammo-2">12</span>
+      </button>
+      <button type="button" class="weapon-slot" data-weapon="3" id="slot-weapon-3">
+        <span class="slot-key">4</span>
+        <span class="slot-name">COHETES</span>
+        <span class="slot-ammo" id="ammo-3">10</span>
+      </button>
+    </nav>
+
+    <!-- Anuncio central breve de oleada / jefe -->
+    <div class="wave-toast" id="wave-toast" aria-live="polite" hidden>
+      <span class="toast-kicker" id="toast-kicker">SECTOR ASEGURADO</span>
+      <span class="toast-main" id="toast-main">OLEADA 01</span>
+    </div>
+
+    <!-- Pantalla de inicio -->
+    <section class="overlay" id="screen-start" aria-label="Menú principal">
+      <div class="panel panel-start">
+        <div class="brand-row">
+          <span class="sector-tag">SECTOR DE DEFENSA 09</span>
+          <span class="record-tag" id="start-best-record">RÉCORD: 0</span>
+        </div>
+        <h1 class="game-title">BASTION-9</h1>
+        <p class="game-subtitle">
+          Defiende el perímetro contra oleadas de drones autónomos, francotiradores y acorazados.
+          Alterna entre cuatro sistemas de armas y mejora tu chasis tras cada oleada.
+        </p>
+
+        <div class="controls-strip">
+          <div class="ctrl-item">
+            <kbd>W A S D</kbd>
+            <span>Mover</span>
+          </div>
+          <div class="ctrl-item">
+            <kbd>CLICK IZQ</kbd>
+            <span>Disparar</span>
+          </div>
+          <div class="ctrl-item">
+            <kbd>ESPACIO / DER</kbd>
+            <span>Dash táctico</span>
+          </div>
+          <div class="ctrl-item">
+            <kbd>1 – 4 / RUEDA</kbd>
+            <span>Armas</span>
+          </div>
+        </div>
+
+        <div class="panel-actions">
+          <button type="button" class="btn-primary" id="btn-start">
+            DESPLEGAR UNIDAD
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pantalla de mejoras entre oleadas -->
+    <section class="overlay" id="screen-upgrade" aria-label="Selección de mejora táctica" hidden>
+      <div class="panel panel-upgrade">
+        <div class="upgrade-header">
+          <span class="sector-tag" id="upgrade-wave-tag">OLEADA 01 COMPLETADA</span>
+          <h2 class="overlay-title">SELECCIONA UN MÓDULO TÁCTICO</h2>
+          <p class="overlay-desc">Pulsa 1, 2 o 3 o haz clic en una mejora para continuar el despliegue.</p>
+        </div>
+        <div class="upgrade-grid" id="upgrade-grid"></div>
+      </div>
+    </section>
+
+    <!-- Pantalla de pausa -->
+    <section class="overlay" id="screen-pause" aria-label="Juego en pausa" hidden>
+      <div class="panel panel-compact">
+        <span class="sector-tag">SISTEMA EN ESPERA</span>
+        <h2 class="overlay-title">COMBATE PAUSADO</h2>
+        <div class="stat-summary" id="pause-stats"></div>
+        <div class="panel-actions">
+          <button type="button" class="btn-primary" id="btn-resume">REANUDAR</button>
+          <button type="button" class="btn-secondary" id="btn-restart-pause">REINICIAR</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pantalla de fin de partida -->
+    <section class="overlay" id="screen-gameover" aria-label="Resumen de misión" hidden>
+      <div class="panel panel-compact">
+        <span class="sector-tag danger-tag">SEÑAL PERDIDA</span>
+        <h2 class="overlay-title">UNIDAD DESTRUIDA</h2>
+        <div class="gameover-metrics">
+          <div class="metric-cell">
+            <span class="metric-label">PUNTUACIÓN</span>
+            <span class="metric-val" id="go-score">0</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">OLEADA</span>
+            <span class="metric-val" id="go-wave">1</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">BAJAS</span>
+            <span class="metric-val" id="go-kills">0</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-label">RÉCORD</span>
+            <span class="metric-val accent-val" id="go-best">0</span>
+          </div>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn-primary" id="btn-retry">NUEVO DESPLIEGUE</button>
+          <button type="button" class="btn-secondary" id="btn-menu">MENÚ</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
